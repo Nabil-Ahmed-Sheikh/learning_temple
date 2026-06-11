@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }} — Learning Temple{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div class="breadcrumbs"><a href="{% url 'course_list' %}">Courses</a> / {{ course.title }}</div>
+    <div class="flex-between">
+      <div>
+        <h1>{{ course.icon }} {{ course.title }}</h1>
+        <p class="lead">{{ course.description }}</p>
+        <div class="course-meta mt-2">
+          {% if course.certification_name %}<span class="chip chip-primary">🎓 {{ course.certification_name }}</span>{% endif %}
+          <span class="chip">{{ course.get_level_display }}</span>
+          <span class="chip">~{{ course.estimated_hours }} hours</span>
+          <span class="chip">📚 {{ course.lesson_count }} lessons</span>
+          <span class="chip">❓ {{ course.question_count }} practice questions</span>
+        </div>
+      </div>
+      <div>
+        {% if user.is_authenticated %}
+          {% if is_enrolled %}
+            <a href="{% url 'quiz_hub' course.slug %}" class="btn btn-primary btn-lg">🎯 Practice &amp; mock exams</a>
+          {% else %}
+            <form method="post" action="{% url 'enroll' course.slug %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary btn-lg">Enroll for free</button>
+            </form>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'signup' %}" class="btn btn-primary btn-lg">Sign up to enroll</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head flex-between">
+      <h2>Curriculum</h2>
+      {% if user.is_authenticated and is_enrolled %}
+        <a href="{% url 'quiz_hub' course.slug %}" class="btn btn-secondary btn-sm">Take a quiz →</a>
+      {% endif %}
+    </div>
+
+    {% for module in course.modules.all %}
+      <div class="module-block{% if forloop.first %} open{% endif %}">
+        <button type="button" class="module-head" data-module-toggle>
+          <span>{{ forloop.counter }}. {{ module.title }}</span>
+          <span class="toggle">▶</span>
+        </button>
+        <div class="module-body">
+          {% for topic in module.topics.all %}
+            <div class="topic-row">
+              <div>
+                <a href="{{ topic.get_absolute_url }}" class="topic-name">{{ topic.title }}</a>
+                <div class="topic-sub">{{ topic.lessons.count }} lesson{{ topic.lessons.count|pluralize }}</div>
+              </div>
+              <a href="{{ topic.get_absolute_url }}" class="btn btn-ghost btn-sm">Open</a>
+            </div>
+            {% for lesson in topic.lessons.all %}
+              <a href="{{ lesson.get_absolute_url }}" class="lesson-row">
+                {% if lesson.id in completed_lesson_ids %}
+                  <span class="check">✓</span>
+                {% else %}
+                  <span class="check-empty">○</span>
+                {% endif %}
+                <span>{{ lesson.title }}</span>
+                <span class="mins">{{ lesson.estimated_minutes }} min</span>
+              </a>
+            {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="card"><p>Curriculum coming soon.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll("[data-module-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      btn.closest(".module-block").classList.toggle("open");
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Courses — Learning Temple{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>All courses</h1>
+    <p class="lead">Pick a certification track and start reading.</p>
+  </div>
+
+  <div class="grid grid-3 section">
+    {% for course in courses %}
+      <a href="{{ course.get_absolute_url }}" class="card course-card" style="--accent: {{ course.accent_color }};">
+        <div class="course-icon">{{ course.icon }}</div>
+        <h3>{{ course.title }}</h3>
+        <p class="course-tagline">{{ course.tagline }}</p>
+        <div class="course-meta">
+          {% if course.certification_name %}<span class="chip chip-primary">🎓 {{ course.certification_name }}</span>{% endif %}
+          <span class="chip">{{ course.get_level_display }}</span>
+          <span class="chip">📚 {{ course.lesson_count }} lessons</span>
+          <span class="chip">❓ {{ course.question_count }} questions</span>
+          {% if course.id in enrolled_ids %}<span class="chip chip-green">✓ Enrolled</span>{% endif %}
+        </div>
+      </a>
+    {% empty %}
+      <div class="card"><p>No courses published yet — check back soon!</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
