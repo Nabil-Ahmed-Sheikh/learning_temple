@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}My attempts — Learning Temple{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>My quiz &amp; exam history</h1>
+    <p class="lead">Every completed attempt, newest first.</p>
+  </div>
+
+  <div class="section">
+    {% if attempts %}
+      <div class="card table-card">
+        <table class="data-table">
+          <thead>
+            <tr><th>Type</th><th>Course / Topic</th><th>Score</th><th>Result</th><th>Date</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for attempt in attempts %}
+              <tr>
+                <td>{{ attempt.get_mode_display }}</td>
+                <td>{% if attempt.topic %}{{ attempt.topic.title }}{% else %}{{ attempt.course.title }}{% endif %}</td>
+                <td>{{ attempt.score }}/{{ attempt.total }} ({{ attempt.percent }}%)</td>
+                <td>
+                  {% if attempt.mode == 'mock_exam' %}
+                    {% if attempt.passed %}<span class="chip chip-green">PASS</span>{% else %}<span class="chip chip-red">FAIL</span>{% endif %}
+                  {% else %}
+                    <span class="chip">—</span>
+                  {% endif %}
+                </td>
+                <td class="muted">{{ attempt.completed_at|date:"M j, Y H:i" }}</td>
+                <td><a href="{% url 'quiz_result' attempt.id %}" class="btn btn-ghost btn-sm">Review</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card">
+        <p>No attempts yet. Enroll in a course and start practicing!</p>
+        <a href="{% url 'course_list' %}" class="btn btn-primary mt-3">Browse courses</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

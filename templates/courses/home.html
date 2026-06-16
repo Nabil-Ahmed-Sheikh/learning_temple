@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Learning Temple — Master certifications through text{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">✨ Text-based learning, built for certification success</div>
+    <h1>Learn deeply. Practice relentlessly.<br><span class="gradient-text">Get certified.</span></h1>
+    <p>
+      Learning Temple is a distraction-free, text-first learning platform. Read focused lessons,
+      take topic quizzes as you go, and prove yourself with full mock exams.
+    </p>
+    <div class="hero-actions">
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg">Go to my dashboard</a>
+        <a href="{% url 'course_list' %}" class="btn btn-secondary btn-lg">Browse courses</a>
+      {% else %}
+        <a href="{% url 'signup' %}" class="btn btn-primary btn-lg">Start learning — it's free</a>
+        <a href="{% url 'course_list' %}" class="btn btn-secondary btn-lg">Browse courses</a>
+      {% endif %}
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num">{{ courses|length }}</div><div class="label">Course{{ courses|length|pluralize }}</div></div>
+      <div class="hero-stat"><div class="num">100%</div><div class="label">Text-based</div></div>
+      <div class="hero-stat"><div class="num">∞</div><div class="label">Quiz retakes</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head center">
+      <h2>Why text-first?</h2>
+      <p>No 14-hour video playlists. Just dense, skimmable knowledge and serious practice.</p>
+    </div>
+    <div class="grid grid-3">
+      <div class="card hoverable">
+        <div class="feature-icon">📖</div>
+        <h3>Focused text lessons</h3>
+        <p>Read at your own pace. Search, skim, and revisit instantly — the fastest way to absorb exam material.</p>
+      </div>
+      <div class="card hoverable">
+        <div class="feature-icon">🎯</div>
+        <h3>Topic quizzes</h3>
+        <p>Test yourself right after each topic to lock in what you learned, with detailed answer explanations.</p>
+      </div>
+      <div class="card hoverable">
+        <div class="feature-icon">⏱️</div>
+        <h3>Timed mock exams</h3>
+        <p>Simulate the real certification exam with randomized, timed mock tests and a pass/fail verdict.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <h2>Courses</h2>
+      <p>Certification tracks available right now. More are on the way.</p>
+    </div>
+    <div class="grid grid-3">
+      {% for course in courses %}
+        <a href="{{ course.get_absolute_url }}" class="card course-card" style="--accent: {{ course.accent_color }};">
+          <div class="course-icon">{{ course.icon }}</div>
+          <h3>{{ course.title }}</h3>
+          <p class="course-tagline">{{ course.tagline }}</p>
+          <div class="course-meta">
+            {% if course.certification_name %}<span class="chip chip-primary">🎓 {{ course.certification_name }}</span>{% endif %}
+            <span class="chip">{{ course.get_level_display }}</span>
+            <span class="chip">~{{ course.estimated_hours }}h</span>
+          </div>
+        </a>
+      {% empty %}
+        <div class="card"><p>No courses published yet — check back soon!</p></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

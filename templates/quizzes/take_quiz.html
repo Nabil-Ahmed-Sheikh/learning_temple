@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}{{ attempt.get_mode_display }} — {{ attempt.course.title }}{% endblock %}
+
+{% block content %}
+<div class="quiz-shell">
+  <div class="quiz-topbar">
+    <div>
+      <h1 style="font-size: 1.4rem;">{{ attempt.get_mode_display }}</h1>
+      <p class="muted">{{ attempt.course.title }}{% if attempt.topic %} · {{ attempt.topic.title }}{% endif %} · {{ questions|length }} questions</p>
+    </div>
+    {% if seconds_left is not None %}
+      <div class="timer" id="timer" data-seconds="{{ seconds_left }}">--:--</div>
+    {% endif %}
+  </div>
+
+  <form method="post" id="quiz-form">
+    {% csrf_token %}
+    {% for question in questions %}
+      <div class="question-card">
+        <div class="question-num">Question {{ forloop.counter }} of {{ questions|length }}</div>
+        <div class="question-text">{{ question.text }}</div>
+        {% for choice in question.choices.all %}
+          <label class="choice">
+            <input type="radio" name="question_{{ question.id }}" value="{{ choice.id }}">
+            <span>{{ choice.text }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    {% endfor %}
+
+    <div class="flex-between mt-3">
+      <button type="submit" form="abandon-form" class="btn btn-danger">Abandon attempt</button>
+      <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">Submit answers</button>
+    </div>
+  </form>
+
+  <form method="post" action="{% url 'abandon_quiz' attempt.id %}" class="inline-form" id="abandon-form">
+    {% csrf_token %}
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    var timerEl = document.getElementById("timer");
+    if (timerEl) {
+      var seconds = parseInt(timerEl.dataset.seconds, 10);
+      function render() {
+        var m = Math.floor(seconds / 60);
+        var s = seconds % 60;
+        timerEl.textContent = (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+        if (seconds <= 60) timerEl.classList.add("danger");
+        else if (seconds <= 300) timerEl.classList.add("warning");
+      }
+      render();
+      var interval = setInterval(function () {
+        seconds -= 1;
+        if (seconds <= 0) {
+          clearInterval(interval);
+          seconds = 0;
+          render();
+          document.getElementById("quiz-form").submit();
+          return;
+        }
+        render();
+      }, 1000);
+    }
+
+    var form = document.getElementById("quiz-form");
+    form.addEventListener("submit", function (e) {
+      var total = {{ questions|length }};
+      var answered = form.querySelectorAll('input[type="radio"]:checked').length;
+      if (answered < total) {
+        var ok = confirm("You have answered " + answered + " of " + total + " questions. Unanswered questions count as incorrect. Submit anyway?");
+        if (!ok) e.preventDefault();
+      }
+    });
+  })();
+</script>
+{% endblock %}

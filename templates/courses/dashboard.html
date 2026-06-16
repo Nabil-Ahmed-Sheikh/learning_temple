@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Learning Temple{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <h1>Welcome back, {{ user.username }} 👋</h1>
+    <p class="lead">Keep the streak going — read a lesson or take a quiz.</p>
+  </div>
+
+  <div class="stat-grid section" style="padding-bottom: 24px;">
+    <div class="card stat-card"><div class="num">{{ enrollments|length }}</div><div class="label">Enrolled courses</div></div>
+    <div class="card stat-card"><div class="num">{{ lessons_done }}</div><div class="label">Lessons completed</div></div>
+    <div class="card stat-card"><div class="num">{{ attempts_taken }}</div><div class="label">Quizzes &amp; exams taken</div></div>
+  </div>
+
+  <div class="section" style="padding-top: 12px;">
+    <div class="section-head flex-between">
+      <h2>My courses</h2>
+      <a href="{% url 'course_list' %}" class="btn btn-secondary btn-sm">Browse all courses</a>
+    </div>
+    <div class="grid grid-2">
+      {% for enrollment in enrollments %}
+        <div class="card course-card" style="--accent: {{ enrollment.course.accent_color }};">
+          <div class="flex-between">
+            <div class="course-icon">{{ enrollment.course.icon }}</div>
+            <span class="chip chip-primary">{{ enrollment.progress_percent }}% complete</span>
+          </div>
+          <h3>{{ enrollment.course.title }}</h3>
+          <div class="progress-track"><div class="progress-fill" style="width: {{ enrollment.progress_percent }}%;"></div></div>
+          <div class="course-meta mt-2">
+            <a href="{{ enrollment.course.get_absolute_url }}" class="btn btn-secondary btn-sm">Continue learning</a>
+            <a href="{% url 'quiz_hub' enrollment.course.slug %}" class="btn btn-ghost btn-sm">Practice</a>
+          </div>
+        </div>
+      {% empty %}
+        <div class="card">
+          <h3>No courses yet</h3>
+          <p>Enroll in a course to start tracking your progress.</p>
+          <a href="{% url 'course_list' %}" class="btn btn-primary mt-3">Find a course</a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="section" style="padding-top: 0;">
+    <div class="section-head flex-between">
+      <h2>Recent attempts</h2>
+      <a href="{% url 'attempt_history' %}" class="btn btn-ghost btn-sm">View all</a>
+    </div>
+    {% if recent_attempts %}
+      <div class="card table-card">
+        <table class="data-table">
+          <thead>
+            <tr><th>Type</th><th>Course / Topic</th><th>Score</th><th>Result</th><th>Date</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for attempt in recent_attempts %}
+              <tr>
+                <td>{{ attempt.get_mode_display }}</td>
+                <td>{% if attempt.topic %}{{ attempt.topic.title }}{% else %}{{ attempt.course.title }}{% endif %}</td>
+                <td>{{ attempt.score }}/{{ attempt.total }} ({{ attempt.percent }}%)</td>
+                <td>
+                  {% if attempt.mode == 'mock_exam' %}
+                    {% if attempt.passed %}<span class="chip chip-green">PASS</span>{% else %}<span class="chip chip-red">FAIL</span>{% endif %}
+                  {% else %}
+                    <span class="chip">—</span>
+                  {% endif %}
+                </td>
+                <td class="muted">{{ attempt.completed_at|date:"M j, Y" }}</td>
+                <td><a href="{% url 'quiz_result' attempt.id %}" class="btn btn-ghost btn-sm">Review</a></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card"><p>No quiz attempts yet. Open a course and hit “Practice”.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

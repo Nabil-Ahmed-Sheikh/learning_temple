@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}Result — {{ attempt.get_mode_display }}{% endblock %}
+
+{% block content %}
+<div class="quiz-shell">
+  <div class="result-hero">
+    <div class="score-ring"
+         style="--pct: {{ attempt.percent }}; --ring-color: {% if attempt.mode != 'mock_exam' %}var(--primary){% elif attempt.passed %}var(--green){% else %}var(--red){% endif %};">
+      <div class="inner">
+        <div class="pct">{{ attempt.percent }}%</div>
+        <div class="frac">{{ attempt.score }} / {{ attempt.total }}</div>
+      </div>
+    </div>
+    <h1 style="font-size: 1.6rem;">
+      {% if attempt.mode == 'mock_exam' %}
+        {% if attempt.passed %}🎉 You passed the mock exam!{% else %}Keep going — not a pass yet.{% endif %}
+      {% else %}
+        {{ attempt.get_mode_display }} complete
+      {% endif %}
+    </h1>
+    <p class="muted">
+      {{ attempt.course.title }}{% if attempt.topic %} · {{ attempt.topic.title }}{% endif %}
+      {% if attempt.mode == 'mock_exam' %} · pass mark {{ attempt.course.passing_score_percent }}%{% endif %}
+    </p>
+    <div class="hero-actions mt-3">
+      <a href="{% url 'quiz_hub' attempt.course.slug %}" class="btn btn-primary">Practice again</a>
+      <a href="{{ attempt.course.get_absolute_url }}" class="btn btn-secondary">Back to course</a>
+    </div>
+  </div>
+
+  <div class="section-head"><h2>Review answers</h2></div>
+
+  {% for answer in answers %}
+    <div class="question-card">
+      <div class="question-num flex-between">
+        <span>Question {{ forloop.counter }}</span>
+        {% if answer.is_correct %}
+          <span class="chip chip-green">✓ Correct</span>
+        {% elif answer.selected_choice %}
+          <span class="chip chip-red">✗ Incorrect</span>
+        {% else %}
+          <span class="chip chip-amber">— Skipped</span>
+        {% endif %}
+      </div>
+      <div class="question-text">{{ answer.question.text }}</div>
+      {% for choice in answer.question.choices.all %}
+        <div class="choice
+          {% if choice.is_correct %} correct{% endif %}
+          {% if answer.selected_choice_id == choice.id and not choice.is_correct %} incorrect{% endif %}">
+          <span>
+            {% if choice.is_correct %}✓{% elif answer.selected_choice_id == choice.id %}✗{% else %}·{% endif %}
+          </span>
+          <span>
+            {{ choice.text }}
+            {% if answer.selected_choice_id == choice.id %}<strong> (your answer)</strong>{% endif %}
+          </span>
+        </div>
+      {% endfor %}
+      {% if answer.question.explanation %}
+        <div class="explanation"><strong>Why:</strong> {{ answer.question.explanation }}</div>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
