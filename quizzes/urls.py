@@ -19,6 +19,16 @@ urlpatterns = [
         views.start_mock_exam,
         name="start_mock_exam",
     ),
+    path(
+        "practice/<slug:course_slug>/review/start/",
+        views.start_review_quiz,
+        name="start_review_quiz",
+    ),
+    path(
+        "practice/<slug:course_slug>/analytics/",
+        views.course_analytics,
+        name="course_analytics",
+    ),
     path("quiz/<int:attempt_id>/", views.take_quiz, name="take_quiz"),
     path("quiz/<int:attempt_id>/result/", views.quiz_result, name="quiz_result"),
     path("quiz/<int:attempt_id>/abandon/", views.abandon_quiz, name="abandon_quiz"),

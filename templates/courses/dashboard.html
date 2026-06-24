@@ -44,6 +44,40 @@
     </div>
   </div>
 
+  {% if course_summaries %}
+    <div class="section" style="padding-top: 0;">
+      <div class="section-head"><h2>Focus areas</h2></div>
+      <div class="grid grid-2">
+        {% for item in course_summaries %}
+          <div class="card">
+            <div class="flex-between mb-2">
+              <h3>{{ item.course.icon }} {{ item.course.title }}</h3>
+              <span class="chip {% if item.summary.percent >= item.course.passing_score_percent %}chip-green{% else %}chip-amber{% endif %}">{{ item.summary.percent }}% mastery</span>
+            </div>
+            {% if item.summary.weak_topics %}
+              <p class="muted mb-2">Topics to strengthen:</p>
+              {% for row in item.summary.weak_topics %}
+                <div class="flex-between" style="padding: 6px 0;">
+                  <a href="{{ row.topic.get_absolute_url }}">{{ row.topic.title }}</a>
+                  <span class="chip chip-red">{{ row.percent }}%</span>
+                </div>
+              {% endfor %}
+            {% else %}
+              <p class="muted">No weak topics — you're at or above target everywhere you've practiced. 🎉</p>
+            {% endif %}
+            <div class="mt-3">
+              <form method="post" action="{% url 'start_review_quiz' item.course.slug %}" class="inline-form">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary btn-sm">Review weak areas</button>
+              </form>
+              <a href="{% url 'course_analytics' item.course.slug %}" class="btn btn-ghost btn-sm">Full analytics</a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
   <div class="section" style="padding-top: 0;">
     <div class="section-head flex-between">
       <h2>Recent attempts</h2>
