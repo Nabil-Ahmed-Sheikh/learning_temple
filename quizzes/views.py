@@ -7,10 +7,12 @@ from django.utils import timezone
 
 from courses.models import Course, Topic
 
+from . import analytics
 from .models import AttemptAnswer, Choice, Question, QuizAttempt
 
 TOPIC_QUIZ_SIZE = 10
 COURSE_QUIZ_SIZE = 15
+REVIEW_QUIZ_SIZE = 15
 
 
 def _pick_questions(queryset, count):
@@ -35,6 +37,7 @@ def quiz_hub(request, course_slug):
     in_progress = QuizAttempt.objects.filter(
         user=request.user, course=course, completed_at__isnull=True
     ).first()
+    review_pool_count = len(analytics.wrong_question_ids(request.user, course))
     return render(
         request,
         "quizzes/quiz_hub.html",
@@ -45,6 +48,8 @@ def quiz_hub(request, course_slug):
             "in_progress": in_progress,
             "topic_quiz_size": TOPIC_QUIZ_SIZE,
             "course_quiz_size": COURSE_QUIZ_SIZE,
+            "review_pool_count": review_pool_count,
+            "review_quiz_size": REVIEW_QUIZ_SIZE,
         },
     )
 
@@ -105,6 +110,42 @@ def start_mock_exam(request, course_slug):
     attempt.total = attempt.questions.count()
     attempt.save(update_fields=["total"])
     return redirect("take_quiz", attempt_id=attempt.id)
+
+
+@login_required
+def start_review_quiz(request, course_slug):
+    """Quiz built from questions the learner most recently answered incorrectly."""
+    course = get_object_or_404(Course, slug=course_slug, is_published=True)
+    if request.method != "POST":
+        return redirect("quiz_hub", course_slug=course.slug)
+    wrong_ids = analytics.wrong_question_ids(request.user, course)
+    pool = Question.objects.filter(id__in=wrong_ids, is_active=True)
+    if not pool.exists():
+        messages.success(
+            request,
+            "You have no questions to review — every question you've answered is correct. "
+            "Take a quiz to build your review set.",
+        )
+        return redirect("quiz_hub", course_slug=course.slug)
+    attempt = QuizAttempt.objects.create(
+        user=request.user, course=course, mode=QuizAttempt.MODE_REVIEW
+    )
+    attempt.questions.set(_pick_questions(pool, REVIEW_QUIZ_SIZE))
+    attempt.total = attempt.questions.count()
+    attempt.save(update_fields=["total"])
+    return redirect("take_quiz", attempt_id=attempt.id)
+
+
+@login_required
+def course_analytics(request, course_slug):
+    """Per-topic mastery breakdown for a course."""
+    course = get_object_or_404(Course, slug=course_slug, is_published=True)
+    summary = analytics.course_summary(request.user, course)
+    return render(
+        request,
+        "quizzes/analytics.html",
+        {"course": course, "summary": summary},
+    )
 
 
 @login_required

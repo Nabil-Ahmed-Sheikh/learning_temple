@@ -137,7 +137,11 @@ def complete_lesson(request, course_slug, topic_slug, lesson_slug):
 
 @login_required
 def dashboard(request):
-    enrollments = Enrollment.objects.filter(user=request.user).select_related("course")
+    from quizzes import analytics
+
+    enrollments = list(
+        Enrollment.objects.filter(user=request.user).select_related("course")
+    )
     recent_attempts = (
         QuizAttempt.objects.filter(user=request.user, completed_at__isnull=False)
         .select_related("course", "topic")[:10]
@@ -146,6 +150,7 @@ def dashboard(request):
         user=request.user, completed_at__isnull=False
     ).count()
     lessons_done = LessonProgress.objects.filter(user=request.user).count()
+    course_summaries = analytics.weak_course_summaries(request.user, enrollments)
     return render(
         request,
         "courses/dashboard.html",
@@ -154,5 +159,6 @@ def dashboard(request):
             "recent_attempts": recent_attempts,
             "attempts_taken": attempts_taken,
             "lessons_done": lessons_done,
+            "course_summaries": course_summaries,
         },
     )

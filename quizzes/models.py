@@ -49,10 +49,12 @@ class QuizAttempt(models.Model):
     MODE_TOPIC = "topic_quiz"
     MODE_COURSE = "course_quiz"
     MODE_MOCK = "mock_exam"
+    MODE_REVIEW = "review_quiz"
     MODE_CHOICES = [
         (MODE_TOPIC, "Topic Quiz"),
         (MODE_COURSE, "Course Quiz"),
         (MODE_MOCK, "Mock Exam"),
+        (MODE_REVIEW, "Weak-Area Review"),
     ]
 
     user = models.ForeignKey(

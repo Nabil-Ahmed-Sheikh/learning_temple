@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-head">
+    <div class="breadcrumbs">
+      <a href="{% url 'course_list' %}">Courses</a> /
+      <a href="{{ course.get_absolute_url }}">{{ course.title }}</a> /
+      Analytics
+    </div>
+    <h1>📊 Your performance</h1>
+    <p class="lead">Mastery is based on the most recent answer you gave to each question across all completed quizzes and exams.</p>
+  </div>
+
+  {% if summary.answered %}
+    <div class="stat-grid section" style="padding-bottom: 24px;">
+      <div class="card stat-card">
+        <div class="num" style="color: {% if summary.percent >= course.passing_score_percent %}var(--green){% else %}var(--amber){% endif %};">{{ summary.percent }}%</div>
+        <div class="label">Overall mastery</div>
+      </div>
+      <div class="card stat-card"><div class="num">{{ summary.correct }}/{{ summary.answered }}</div><div class="label">Questions correct</div></div>
+      <div class="card stat-card"><div class="num">{{ summary.attempted_topics }}/{{ summary.total_topics }}</div><div class="label">Topics practiced</div></div>
+      <div class="card stat-card"><div class="num" style="color: {% if summary.weak_topics %}var(--red){% else %}var(--green){% endif %};">{{ summary.weak_topics|length }}</div><div class="label">Weak topics</div></div>
+    </div>
+
+    {% if summary.weak_topics %}
+      <div class="alert alert-warning flex-between">
+        <span>⚠️ You're below {{ course.passing_score_percent }}% on {{ summary.weak_topics|length }} topic{{ summary.weak_topics|length|pluralize }}. A focused review session targets exactly these questions.</span>
+        <form method="post" action="{% url 'start_review_quiz' course.slug %}" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-sm">Review weak areas</button>
+        </form>
+      </div>
+    {% else %}
+      <div class="alert alert-success">🎉 No weak topics — you're at or above {{ course.passing_score_percent }}% everywhere you've practiced. Keep it up!</div>
+    {% endif %}
+
+    <div class="section" style="padding-top: 12px;">
+      <div class="section-head"><h2>Topic breakdown</h2></div>
+      <div class="card table-card">
+        <table class="data-table">
+          <thead>
+            <tr><th>Topic</th><th>Mastery</th><th>Correct</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for row in summary.rows %}
+              <tr>
+                <td>
+                  <a href="{{ row.topic.get_absolute_url }}">{{ row.topic.title }}</a>
+                  <div class="topic-sub">{{ row.topic.module.title }}</div>
+                </td>
+                <td style="min-width: 160px;">
+                  {% if row.attempted %}
+                    <div class="flex-between" style="gap: 10px;">
+                      <div class="progress-track" style="flex:1;">
+                        <div class="progress-fill" style="width: {{ row.percent }}%; {% if row.is_weak %}background: linear-gradient(90deg, var(--red), var(--amber));{% elif row.percent >= 85 %}background: linear-gradient(90deg, var(--green), var(--cyan));{% endif %}"></div>
+                      </div>
+                      <strong>{{ row.percent }}%</strong>
+                    </div>
+                  {% else %}
+                    <span class="muted">Not practiced yet</span>
+                  {% endif %}
+                </td>
+                <td>{% if row.attempted %}{{ row.correct }}/{{ row.answered }}{% else %}—{% endif %}</td>
+                <td>
+                  {% if not row.attempted %}
+                    <span class="chip">New</span>
+                  {% elif row.is_weak %}
+                    <span class="chip chip-red">Weak</span>
+                  {% elif row.percent >= 85 %}
+                    <span class="chip chip-green">Strong</span>
+                  {% else %}
+                    <span class="chip chip-amber">OK</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if row.total_questions %}
+                    <form method="post" action="{% url 'start_topic_quiz' course.slug row.topic.slug %}" class="inline-form">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-ghost btn-sm">Practice</button>
+                    </form>
+                  {% else %}
+                    <span class="muted">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="card section">
+      <h3>No data yet</h3>
+      <p>Take a topic quiz, course quiz, or mock exam and your per-topic mastery will appear here.</p>
+      <a href="{% url 'quiz_hub' course.slug %}" class="btn btn-primary mt-3">Go to practice</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

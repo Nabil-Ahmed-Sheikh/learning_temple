@@ -27,6 +27,29 @@
     </div>
   {% endif %}
 
+  <div class="section grid grid-2" style="padding-bottom: 0;">
+    <div class="card" style="border-color: rgba(248,113,113,0.3);">
+      <div class="feature-icon" style="background: var(--red-soft);">🔁</div>
+      <h3>Review your weak areas</h3>
+      {% if review_pool_count %}
+        <p>You've previously missed <strong>{{ review_pool_count }}</strong> question{{ review_pool_count|pluralize }}. Retry up to {{ review_quiz_size }} of them to turn weaknesses into strengths.</p>
+        <form method="post" action="{% url 'start_review_quiz' course.slug %}" class="mt-3">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary">Start review session</button>
+        </form>
+      {% else %}
+        <p>Once you answer some questions, the ones you miss are collected here for targeted review.</p>
+        <span class="chip mt-3">Nothing to review yet</span>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="feature-icon" style="background: var(--primary-soft);">📊</div>
+      <h3>Performance analytics</h3>
+      <p>See your mastery for every topic and find exactly where to focus before exam day.</p>
+      <a href="{% url 'course_analytics' course.slug %}" class="btn btn-secondary mt-3">View analytics</a>
+    </div>
+  </div>
+
   <div class="section grid grid-2" style="padding-bottom: 24px;">
     <div class="card">
       <div class="feature-icon">⏱️</div>
